@@ -1,0 +1,30 @@
+version: 0.2
+
+env:
+  variables:
+    S3_BUCKET: "aes-frontend-dev"
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 20
+    commands:
+      - echo Installing source NPM dependencies...
+      - npm ci
+
+  pre_build:
+    commands:
+      - echo Pre-build started on `date`
+
+  build:
+    commands:
+      - echo Build started on `date`
+      - cp .env.development .env.production
+      - npm run build
+
+  post_build:
+    commands:
+      - ls
+      - aws s3 sync ./out s3://${S3_BUCKET} --acl bucket-owner-full-control
+      - aws cloudfront create-invalidation --distribution-id=E33VQ88VZX4T7A --paths '/*'
+      - echo Build completed on `date`
